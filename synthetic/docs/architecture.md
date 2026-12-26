@@ -1,22 +1,25 @@
-# ソフトウェアアーキテクチャ CBE-01 (疑似)
+# ソフトウェアアーキテクチャ IVI-HU01 (疑似)
 
 ## コンポーネント
-- KeyAuth: スマートキー認証、車内／車外判定
-- BodyControl: ロック、ウィンドウ、ワイパー、ランプ制御
-- PowerManager: 電源状態、負荷遮断
-- DiagManager: DTC記録
-- ConfigStore: ユーザ設定の保存・復元
-- ComManager: CAN信号受信、無効値・タイムアウト管理
+- HmiManager: 画面遷移、表示優先順位
+- AudioFocusManager: メディア／電話／ナビ／音声認識／警告音の調停
+- NaviEngine: ルート探索、案内、到着判定
+- MediaPlayer: USB／Bluetooth／CarPlayメディア
+- PhoneManager: Bluetooth HFP、CarPlay電話
+- VoiceAgent: 音声認識、走行中規制
+- DisplayManager: 輝度、カメラ表示
+- OtaManager / ConfigStore: 更新、設定保存・移行
+- VehicleIf: 車速、ギア、照度、IGN状態などの車両信号受信
 
 ## IF定義 (抜粋)
 | 信号 | 周期 | 無効値 | タイムアウト |
 |---|---:|---|---:|
-| VehicleSpeed | 20ms | 0xFF | 未定義 |
-| RainSensor | 100ms | 0xFF | 未定義 |
-| AmbientLight | 200ms | 0xFFFF | 1000ms |
-| BatteryVoltage | 100ms | 0xFF | 500ms |
+| VehicleSpeed | 100ms | 0xFF | 未定義 |
+| GearPosition | 100ms | 0xF | 未定義 |
+| AmbientLight | 500ms | 0xFFFF | 2000ms |
+| IgnitionState | イベント | - | 未定義 |
 
 ## 設計方針
-- 各コンポーネントは 10ms 周期タスクで実行する。
-- 共有データはグローバル変数で受け渡す (排他方針は未記載)。
-- 電源状態遷移は PowerManager が一元管理するが、各機能の停止順序は各担当に委ねる。
+- 各コンポーネントはイベント駆動。共有状態はグローバルストアで受け渡す (排他・整合方針は未記載)。
+- 画面優先順位は HmiManager が管理するが、割り込み画面 (カメラ・着信・警告) の競合ルールは各担当に委ねる。
+- スマホ連携 (CarPlay/Android Auto) と車両側機能の責務分界は図のみで、異常系は未記載。

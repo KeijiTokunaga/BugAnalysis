@@ -1,6 +1,6 @@
-# 仮想開発ターゲット: Comfort Body ECU (CBE-01)
+# 仮想開発ターゲット: IVI Head Unit (IVI-HU01)
 
-> 本リポジトリの `synthetic/` 配下と Issue は、不具合分析伴走エージェントの試作・評価用に作成した**完全な疑似データ**です。実在のお客様・車両・仕様・ログは含みません。
+> 本リポジトリの `synthetic/` 配下と Issue は、不具合分析伴走エージェントの試作・評価用に作成した**完全な疑似データ**です。実在のお客様・車両・仕様・ログは含みません。対象は車載インフォテインメント (IVI) で、ECU制御は含みません。
 
 ## 目的
 現状の不具合票では原因がほぼ「コーディングミス」、検出工程がシステムテスト (ASPICE SWE.6) に偏り、本質的な弱点フェーズが見えない、という課題を再現する。
@@ -18,10 +18,10 @@
 - `synthetic/docs/architecture.md` ソフトウェアアーキテクチャ／IF
 - `synthetic/docs/detailed-design.md` 詳細設計
 - `synthetic/docs/test-spec.md` 単体・結合・システムテスト観点
-- `src/` 疑似実装スニペット
+- `synthetic/src/` 疑似実装スニペット
 - `synthetic/logs/` 疑似ログ (Issue番号対応)
-- `issues/` Issue本文の原稿
-- `evaluation/answer-key.md` 評価用正解 (エージェント入力には含めないこと)
+- `synthetic/issues/` Issue本文の原稿
+- `synthetic/evaluation/answer-key.md` 評価用正解 (エージェント入力には含めないこと)
 
 ## 対象機能
-ドアロック、パワーウィンドウ、ワイパー、ランプ、キー認証、電源管理、診断 (DTC)、OTA更新後初期化。
+ナビゲーション、メディア再生、Bluetooth電話／オーディオ、CarPlay／Android Auto、音声認識、ディスプレイ輝度、リアカメラ表示、OTA更新、ユーザプロファイル、オーディオフォーカス、ステアリングスイッチ、GPS／交通情報。

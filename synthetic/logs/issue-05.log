@@ -1,3 +1,3 @@
-2026-01-01T00:00:05.000 CBE01 INFO  issue=05 event=phenomenon_observed
-2026-01-01T00:00:05.100 CBE01 DEBUG ref="REQ-WIP-001 / Wiper" detection="SWE.6 システムテスト"
-2026-01-01T00:00:05.200 CBE01 WARN  current_analysis="coding_mistake" countermeasure=none
+2026-01-01T00:00:05.000 IVIHU01 INFO  issue=05 event=phenomenon_observed
+2026-01-01T00:00:05.100 IVIHU01 DEBUG ref="REQ-BT-001" detection="SWE.6 システムテスト"
+2026-01-01T00:00:05.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

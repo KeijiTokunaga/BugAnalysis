@@ -1,12 +1,12 @@
-# [疑似] IGN ON直後にランプが一瞬点灯して消える
+# [疑似IVI] IGN ON直後に前回画面ではなくホーム画面が一瞬表示される
 
-- 対象: Comfort Body ECU CBE-01 (仮想ターゲット)
+- 対象: IVI Head Unit IVI-HU01 (仮想ターゲット)
 - 検出工程: SWE.6 システムテスト
 - 重要度: 中
-- 対象バージョン: v1.4.0 (ベース) / 水平展開先ブランチ未定
+- 対象バージョン: v2.1.0 (ベース) / 水平展開先ブランチ未定
 
 ## 現象
-昼間IGN ON直後、照度信号確定前にランプが約200ms点灯した。初期値0 luxを暗いと判定している。
+IGN ON直後、復帰画面表示前にホーム画面が約300ms表示された。初期画面の扱いが未定義だった。
 
 ## 再現手順
 1. 上記条件を再現する
@@ -19,7 +19,7 @@
 上記現象の通り。
 
 ## 参照
-- AutoLamp 初期値
+- HmiManager 初期状態
 - ログ: `synthetic/logs/issue-15.log`
 - 要件: `synthetic/docs/requirements.md`
 - アーキテクチャ: `synthetic/docs/architecture.md`

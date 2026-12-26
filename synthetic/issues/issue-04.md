@@ -1,12 +1,12 @@
-# [疑似] IGN OFF後ドアを開けてもウィンドウ操作できる
+# [疑似IVI] USB再挿入後に前回と違う曲から再生される
 
-- 対象: Comfort Body ECU CBE-01 (仮想ターゲット)
+- 対象: IVI Head Unit IVI-HU01 (仮想ターゲット)
 - 検出工程: SWE.6 システムテスト
 - 重要度: 中
-- 対象バージョン: v1.4.0 (ベース) / 水平展開先ブランチ未定
+- 対象バージョン: v2.1.0 (ベース) / 水平展開先ブランチ未定
 
 ## 現象
-IGN OFF後10秒でドアを開けたが、30秒経過までウィンドウ操作可能だった。評価者は即時無効化を期待。
+USBを抜いて同じUSBを再挿入すると、前回再生位置ではなく先頭曲から再生された。
 
 ## 再現手順
 1. 上記条件を再現する
@@ -19,7 +19,7 @@ IGN OFF後10秒でドアを開けたが、30秒経過までウィンドウ操作
 上記現象の通り。
 
 ## 参照
-- REQ-WIN-002
+- REQ-MEDIA-001 / MediaPlayer
 - ログ: `synthetic/logs/issue-04.log`
 - 要件: `synthetic/docs/requirements.md`
 - アーキテクチャ: `synthetic/docs/architecture.md`

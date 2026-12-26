@@ -1,12 +1,12 @@
-# [疑似] 通信が一時途絶しただけでDTCが残り続ける
+# [疑似IVI] OTA更新後に登録スマホと目的地履歴が消える
 
-- 対象: Comfort Body ECU CBE-01 (仮想ターゲット)
+- 対象: IVI Head Unit IVI-HU01 (仮想ターゲット)
 - 検出工程: SWE.6 システムテスト
 - 重要度: 中
-- 対象バージョン: v1.4.0 (ベース) / 水平展開先ブランチ未定
+- 対象バージョン: v2.1.0 (ベース) / 水平展開先ブランチ未定
 
 ## 現象
-CAN信号が4秒途絶後に復帰したが、DTCが消えず警告灯が点灯し続けた。
+OTA更新後、Bluetooth登録機器と目的地履歴が初期化されていた。
 
 ## 再現手順
 1. 上記条件を再現する
@@ -19,7 +19,7 @@ CAN信号が4秒途絶後に復帰したが、DTCが消えず警告灯が点灯�
 上記現象の通り。
 
 ## 参照
-- REQ-DIAG-001 / DiagManager
+- REQ-OTA-001 / ConfigStore
 - ログ: `synthetic/logs/issue-09.log`
 - 要件: `synthetic/docs/requirements.md`
 - アーキテクチャ: `synthetic/docs/architecture.md`

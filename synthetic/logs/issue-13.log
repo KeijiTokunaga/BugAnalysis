@@ -1,3 +1,3 @@
-2026-01-01T00:00:13.000 CBE01 INFO  issue=13 event=phenomenon_observed
-2026-01-01T00:00:13.100 CBE01 DEBUG ref="Wiper テーブル" detection="SWE.6 システムテスト"
-2026-01-01T00:00:13.200 CBE01 WARN  current_analysis="coding_mistake" countermeasure=none
+2026-01-01T00:00:13.000 IVIHU01 INFO  issue=13 event=phenomenon_observed
+2026-01-01T00:00:13.100 IVIHU01 DEBUG ref="VehicleIf テーブル" detection="SWE.6 システムテスト"
+2026-01-01T00:00:13.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

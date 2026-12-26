@@ -1,3 +1,3 @@
-2026-01-01T00:00:15.000 CBE01 INFO  issue=15 event=phenomenon_observed
-2026-01-01T00:00:15.100 CBE01 DEBUG ref="AutoLamp 初期値" detection="SWE.6 システムテスト"
-2026-01-01T00:00:15.200 CBE01 WARN  current_analysis="coding_mistake" countermeasure=none
+2026-01-01T00:00:15.000 IVIHU01 INFO  issue=15 event=phenomenon_observed
+2026-01-01T00:00:15.100 IVIHU01 DEBUG ref="HmiManager 初期状態" detection="SWE.6 システムテスト"
+2026-01-01T00:00:15.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

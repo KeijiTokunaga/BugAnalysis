@@ -1,12 +1,12 @@
-# [疑似] 速度信号無効値で走行中と誤判定し自動施錠する
+# [疑似IVI] トンネル内でCarPlay地図の自車位置が止まる
 
-- 対象: Comfort Body ECU CBE-01 (仮想ターゲット)
+- 対象: IVI Head Unit IVI-HU01 (仮想ターゲット)
 - 検出工程: SWE.6 システムテスト
 - 重要度: 中
-- 対象バージョン: v1.4.0 (ベース) / 水平展開先ブランチ未定
+- 対象バージョン: v2.1.0 (ベース) / 水平展開先ブランチ未定
 
 ## 現象
-停車中に速度信号が 0xFF になった際、全ドアが自動施錠された。
+CarPlayナビ使用中、トンネル内で自車位置が更新されず、出口で大きくジャンプした。車両GPSは受信できていた。
 
 ## 再現手順
 1. 上記条件を再現する
@@ -19,7 +19,7 @@
 上記現象の通り。
 
 ## 参照
-- REQ-LOCK-002 / DoorLock
+- REQ-CP-001
 - ログ: `synthetic/logs/issue-02.log`
 - 要件: `synthetic/docs/requirements.md`
 - アーキテクチャ: `synthetic/docs/architecture.md`

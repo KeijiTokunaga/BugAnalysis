@@ -1,12 +1,12 @@
-# [疑似] OTA更新後にユーザ設定が初期化される
+# [疑似IVI] IGN OFFで通話が突然切れる
 
-- 対象: Comfort Body ECU CBE-01 (仮想ターゲット)
+- 対象: IVI Head Unit IVI-HU01 (仮想ターゲット)
 - 検出工程: SWE.6 システムテスト
 - 重要度: 中
-- 対象バージョン: v1.4.0 (ベース) / 水平展開先ブランチ未定
+- 対象バージョン: v2.1.0 (ベース) / 水平展開先ブランチ未定
 
 ## 現象
-OTA更新後、ドア自動施錠設定やランプ感度が初期値に戻っていた。
+Bluetooth通話中にIGN OFFすると、ハンズフリー通話が予告なく切断された。スマホ側通話も終了した。
 
 ## 再現手順
 1. 上記条件を再現する
@@ -19,7 +19,7 @@ OTA更新後、ドア自動施錠設定やランプ感度が初期値に戻っ�
 上記現象の通り。
 
 ## 参照
-- REQ-OTA-001 / ConfigStore
+- REQ-PWR-001
 - ログ: `synthetic/logs/issue-10.log`
 - 要件: `synthetic/docs/requirements.md`
 - アーキテクチャ: `synthetic/docs/architecture.md`
