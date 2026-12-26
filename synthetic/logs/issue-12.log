@@ -1,0 +1,3 @@
+2026-01-01T00:00:12.000 CBE01 INFO  issue=12 event=phenomenon_observed
+2026-01-01T00:00:12.100 CBE01 DEBUG ref="BodyControl 共有データ" detection="SWE.5 結合テスト"
+2026-01-01T00:00:12.200 CBE01 WARN  current_analysis="coding_mistake" countermeasure=none

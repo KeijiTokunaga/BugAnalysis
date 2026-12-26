@@ -1,0 +1,3 @@
+2026-01-01T00:00:07.000 CBE01 INFO  issue=07 event=phenomenon_observed
+2026-01-01T00:00:07.100 CBE01 DEBUG ref="REQ-PWR-001 / PowerManager" detection="SWE.6 システムテスト"
+2026-01-01T00:00:07.200 CBE01 WARN  current_analysis="coding_mistake" countermeasure=none
