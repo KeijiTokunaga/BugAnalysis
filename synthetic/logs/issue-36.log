@@ -1,0 +1,3 @@
+2026-01-01T00:00:36.000 IVIHU01 INFO  issue=36 event=phenomenon_observed
+2026-01-01T00:00:36.100 IVIHU01 DEBUG ref="REQ-INDEX-001 / INDEX" detection="SWE.5 結合テスト" cpu_pct=99 io_wait_pct=1
+2026-01-01T00:00:36.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

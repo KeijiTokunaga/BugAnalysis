@@ -1,0 +1,3 @@
+2026-01-01T00:00:28.000 IVIHU01 INFO  issue=28 event=phenomenon_observed
+2026-01-01T00:00:28.100 IVIHU01 DEBUG ref="REQ-CLOUD-001 / CLOUD" detection="SWE.6 システムテスト" dns_retry=1 tcp=ok tls_alert=45
+2026-01-01T00:00:28.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

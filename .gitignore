@@ -1,0 +1,21 @@
+# OS
+.DS_Store
+
+# C++ build artifacts
+*.o
+*.d
+ivi-system/build/
+ivi-system/ivi_sim
+ivi-system/ivi_test
+ivi-system/ivi_server
+
+# Node & SQLite
+node_modules/
+*.sqlite
+*.sqlite-*
+
+# Live verification & temporary comparison outputs (kept locally, excluded from VCS)
+harness/live-*
+harness/example-*
+compare0413-e743/
+docs/slide-previews/

@@ -1,0 +1,3 @@
+2026-01-01T00:00:40.000 IVIHU01 INFO  issue=40 event=phenomenon_observed
+2026-01-01T00:00:40.100 IVIHU01 DEBUG ref="REQ-BEACON-001 / BEACON" detection="SWE.4 単体テスト" raw=20 bench=v1
+2026-01-01T00:00:40.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

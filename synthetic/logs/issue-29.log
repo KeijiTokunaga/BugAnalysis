@@ -1,0 +1,3 @@
+2026-01-01T00:00:29.000 IVIHU01 INFO  issue=29 event=phenomenon_observed
+2026-01-01T00:00:29.100 IVIHU01 DEBUG ref="REQ-TEXT-001 / TEXT" detection="SWE.4 単体テスト" units=33 limit=32 font=loaded
+2026-01-01T00:00:29.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

@@ -1,0 +1,3 @@
+2026-01-01T00:00:31.000 IVIHU01 INFO  issue=31 event=phenomenon_observed
+2026-01-01T00:00:31.100 IVIHU01 DEBUG ref="REQ-ROUTE-001 / ROUTE" detection="SWE.5 結合テスト" projection=A hfp=B call=active
+2026-01-01T00:00:31.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

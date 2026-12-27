@@ -1,0 +1,3 @@
+2026-01-01T00:00:33.000 IVIHU01 INFO  issue=33 event=phenomenon_observed
+2026-01-01T00:00:33.100 IVIHU01 DEBUG ref="REQ-SLEEP-001 / SLEEP" detection="SWE.5 結合テスト" retry=8 wake_ref=1 current_mA=420
+2026-01-01T00:00:33.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none
