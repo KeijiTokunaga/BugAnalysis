@@ -10,6 +10,7 @@ enum class ScreenId {
     Home,
     Navi,
     Media,
+    Phone,
     Settings,
     PhoneIncoming,
     RearCamera,

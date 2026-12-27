@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IVI-HU01 Interactive Cockpit Simulator</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <strong>IVI-HU01</strong>
+      <span class="sub">C++17 Interactive Head Unit &amp; Navigation Simulator</span>
+    </div>
+    <div class="mode-controls">
+      <div class="segmented" role="group" aria-label="Mode">
+        <button id="btn-mode-baseline" class="seg-btn" data-mode="Baseline">Baseline (v2.1.0 不具合再現)</button>
+        <button id="btn-mode-guarded" class="seg-btn active" data-mode="Guarded">Guarded (対策済み)</button>
+      </div>
+      <button id="btn-reset" class="btn secondary">リセット</button>
+      <span id="scenario-pill" class="pill muted">シナリオ: 個別操作</span>
+    </div>
+  </header>
+
+  <main class="cockpit-grid">
+    <!-- Left: Individual controls & fault injection -->
+    <section class="panel controls-panel">
+      <h2>個別操作・異常注入</h2>
+
+      <div class="control-group">
+        <h3>車両 CAN / 電源 / 操舵</h3>
+        <div class="slider-row">
+          <label for="slider-speed">車速 <strong id="lbl-speed">0</strong> km/h</label>
+          <input id="slider-speed" type="range" min="0" max="160" step="5" value="0" />
+        </div>
+        <div class="btn-row">
+          <button class="btn warn" data-action="speed_0xff">車速 0xFF 異常</button>
+          <button class="btn" data-action="gear_p">ギア P</button>
+          <button class="btn" data-action="gear_d">ギア D</button>
+          <button class="btn accent" data-action="gear_r">ギア R</button>
+          <button class="btn danger" data-action="gear_can_timeout">CAN 途絶</button>
+        </div>
+        <div class="slider-row">
+          <label for="slider-steer">舵角 <strong id="lbl-steer">0</strong>°</label>
+          <input id="slider-steer" type="range" min="-540" max="540" step="15" value="0" />
+        </div>
+        <div class="btn-row">
+          <button class="btn warn" data-action="steer_invalid">舵角 0x7FFF</button>
+          <button class="btn" data-action="ign_on">IGN ON</button>
+          <button class="btn warn" data-action="ign_off">IGN OFF</button>
+          <button class="btn danger" data-action="low_voltage_crank">低電圧クランキング</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>音声フォーカス / 電話 / BT / USB</h3>
+        <div class="btn-row">
+          <button class="btn accent" data-action="incoming_call">通話着信</button>
+          <button class="btn" data-action="answer_call">応答</button>
+          <button class="btn warn" data-action="reject_call">着信拒否</button>
+          <button class="btn" data-action="end_call">終話</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-action="a2dp_play">A2DP再生</button>
+          <button class="btn" data-action="navi_voice">ナビ案内音声</button>
+          <button class="btn danger" data-action="warning_chime">警告音</button>
+          <button class="btn" data-action="warning_clear">警告解除</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-action="vol_up">音量 ＋</button>
+          <button class="btn" data-action="vol_down">音量 −</button>
+          <button class="btn" data-action="bt_reconnect">BT再接続</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-action="usb_insert">USB挿入</button>
+          <button class="btn" data-action="usb_advance">曲進行(95s)</button>
+          <button class="btn" data-action="usb_remove">USB抜去</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>ナビ / HMI / 連携 / OTA / プロファイル</h3>
+        <div class="btn-row">
+          <button class="btn" data-action="tunnel_enter">トンネル進入</button>
+          <button class="btn" data-action="tunnel_exit">トンネル脱出</button>
+          <button class="btn warn" data-action="camera_video_delay">映像2秒遅延</button>
+          <button class="btn" data-action="camera_video_ready">映像到着</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-action="navi_near_50m">50m付近往復</button>
+          <button class="btn warn" data-action="navi_traffic_burst">経路更新×80</button>
+          <button class="btn warn" data-action="voice_low_conf">音声誤認識</button>
+          <button class="btn warn" data-action="touch_settings_locked">地図中設定タッチ</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-action="aa_replug">AAケーブル抜挿</button>
+          <button class="btn" data-action="carplay_connect">CarPlay接続</button>
+          <button class="btn warn" data-action="profile_key_switch">別キー切替</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-action="ota_start">OTA開始</button>
+          <button class="btn danger" data-action="ota_power_cut">OTA中電源断</button>
+          <button class="btn accent" data-action="ota_reboot">OTA後再起動</button>
+          <button class="btn" data-action="ota_complete">OTA完了移行</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center: IVI Head Unit Display -->
+    <section class="panel headunit-panel">
+      <div class="hu-bezel">
+        <div class="hu-statusbar">
+          <span id="st-clock">09:00</span>
+          <span id="st-gear" class="badge">GEAR P</span>
+          <span id="st-speed" class="badge">0 km/h</span>
+          <span id="st-ign" class="badge ok">IGN ON</span>
+          <span id="st-bt" class="badge">BT: -</span>
+          <span id="st-prof" class="badge">DriverA</span>
+          <span id="st-bright" class="badge">輝度 50%</span>
+          <span id="st-vol" class="badge">VOL 12</span>
+        </div>
+
+        <!-- Screen Switcher Tabs -->
+        <nav class="hu-tabs" aria-label="Head Unit Screens">
+          <button class="hu-tab" data-screen="Home">Home</button>
+          <button class="hu-tab active" data-screen="Navi">Navi</button>
+          <button class="hu-tab" data-screen="Media">Media</button>
+          <button class="hu-tab" data-screen="Phone">Phone</button>
+          <button class="hu-tab" data-screen="Settings">Settings</button>
+        </nav>
+
+        <div id="hu-viewport" class="hu-viewport">
+          <div id="freeze-overlay" class="overlay freeze hidden">
+            <div class="overlay-card">
+              <strong>UI FREEZE (5000ms)</strong>
+              <p>共有ストアの同期ロック待ちによりタッチ操作無反応</p>
+            </div>
+          </div>
+
+          <div id="call-banner" class="call-banner hidden">
+            <span>📞 着信中 / 通話中 (HFP)</span>
+            <div>
+              <button class="btn small accent" data-action="answer_call">応答</button>
+              <button class="btn small danger" data-action="reject_call">拒否</button>
+              <button class="btn small" data-action="end_call">終話</button>
+            </div>
+          </div>
+
+          <div id="voice-dialog" class="voice-dialog hidden">
+            <span>🎙 目的地変更の確認が必要です（走行中 / 低確度）</span>
+            <div>
+              <button class="btn small accent" data-action="voice_confirm">承認</button>
+              <button class="btn small warn" data-action="voice_cancel">キャンセル</button>
+            </div>
+          </div>
+
+          <div class="screen-header">
+            <div>
+              <span class="screen-tag" id="hu-screen-name">Navi</span>
+              <span id="hu-boot-flash" class="badge warn hidden">起動時ホーム300msフラッシュ</span>
+              <span id="hu-tunnel-badge" class="badge info hidden">トンネル走行中</span>
+              <span id="hu-scroll-badge" class="badge warn hidden">地図スクロール中</span>
+            </div>
+            <div id="audio-focus-chips" class="focus-chips"></div>
+          </div>
+
+          <div id="hu-alert" class="alert-strip">待機中</div>
+
+          <!-- Interactive Navigation Map Stage (Navi / PhoneLink screen when not in reverse) -->
+          <div id="navi-map-stage" class="navi-map-stage">
+            <div class="tbt-bar">
+              <div class="tbt-main">
+                <span class="tbt-arrow">➤</span>
+                <span id="tbt-text">直進 720m → 東京駅方面</span>
+              </div>
+              <div class="tbt-meta">
+                <span id="tbt-dist" class="badge info">残 720m</span>
+                <span id="tbt-reroute" class="badge warn hidden">再探索中</span>
+                <span id="tbt-voice" class="badge ok hidden">🔊 音声案内</span>
+                <span id="tbt-cache" class="badge">Cache 0/64</span>
+              </div>
+            </div>
+
+            <div class="map-canvas-wrap">
+              <svg id="navi-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="mapBg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#07111e" />
+                    <stop offset="100%" stop-color="#0b1729" />
+                  </linearGradient>
+                  <pattern id="tunnelHatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="14" stroke="#334155" stroke-width="4" />
+                  </pattern>
+                  <filter id="cyanGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <rect x="0" y="0" width="1000" height="600" fill="url(#mapBg)" />
+
+                <g id="map-world">
+                  <!-- City blocks / park / river -->
+                  <path d="M 0 470 Q 260 440 500 505 T 1000 475 L 1000 600 L 0 600 Z" fill="#082038" opacity="0.65" />
+                  <rect x="65" y="55" width="170" height="75" rx="8" fill="#0d2224" opacity="0.6" />
+                  <rect x="780" y="370" width="160" height="90" rx="8" fill="#0d2224" opacity="0.55" />
+
+                  <!-- Secondary city streets (grid) -->
+                  <g stroke="#1b2b44" stroke-width="6" fill="none">
+                    <line x1="0" y1="150" x2="1000" y2="150" />
+                    <line x1="0" y1="430" x2="1000" y2="430" />
+                    <line x1="140" y1="0" x2="140" y2="600" />
+                    <line x1="280" y1="0" x2="280" y2="600" />
+                    <line x1="560" y1="0" x2="560" y2="600" />
+                    <line x1="780" y1="0" x2="780" y2="600" />
+                    <line x1="860" y1="0" x2="860" y2="600" />
+                  </g>
+
+                  <!-- North bypass arterial road -->
+                  <line x1="280" y1="150" x2="860" y2="150" stroke="#284266" stroke-width="11" stroke-linecap="round" />
+
+                  <!-- Main East-West Expressway -->
+                  <line x1="0" y1="290" x2="1000" y2="290" stroke="#263c5e" stroke-width="22" />
+                  <line x1="0" y1="290" x2="1000" y2="290" stroke="#475569" stroke-width="2" stroke-dasharray="14 14" />
+
+                  <!-- Congestion segment (Red / Orange) -->
+                  <g id="map-congestion-group">
+                    <rect id="map-congestion-rect" x="585" y="255" width="160" height="70" rx="10" fill="rgba(239,68,68,0.22)" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 4" />
+                    <line x1="590" y1="290" x2="740" y2="290" stroke="#ef4444" stroke-width="10" stroke-linecap="round" opacity="0.8" />
+                    <text x="665" y="246" text-anchor="middle" fill="#fb923c" font-size="15" font-weight="700">渋滞区間</text>
+                  </g>
+
+                  <!-- Tunnel segment (Roof shade) -->
+                  <g id="map-tunnel-group">
+                    <rect id="map-tunnel-rect" x="340" y="245" width="220" height="90" rx="8" fill="rgba(15,23,42,0.88)" stroke="#64748b" stroke-width="2.5" />
+                    <rect x="340" y="245" width="220" height="90" rx="8" fill="url(#tunnelHatch)" opacity="0.45" />
+                    <line x1="340" y1="245" x2="340" y2="335" stroke="#94a3b8" stroke-width="4" />
+                    <line x1="560" y1="245" x2="560" y2="335" stroke="#94a3b8" stroke-width="4" />
+                    <text x="450" y="236" text-anchor="middle" fill="#94a3b8" font-size="15" font-weight="700">TUNNEL (GPS遮蔽)</text>
+                  </g>
+
+                  <!-- Active Guidance Route Polyline -->
+                  <polyline id="map-route-glow" points="" fill="none" stroke="#22d3ee" stroke-width="12" opacity="0.22" stroke-linejoin="round" stroke-linecap="round" />
+                  <polyline id="map-route-line" points="" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" filter="url(#cyanGlow)" />
+
+                  <!-- 50m Arrival Zone Circle & Destination Pin -->
+                  <circle id="map-arrival-circle" cx="860" cy="290" r="50" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 5" />
+                  <g id="map-dest-pin" transform="translate(860,290)">
+                    <circle cx="0" cy="0" r="11" fill="#f97316" stroke="#fff" stroke-width="2.5" />
+                    <text id="map-dest-label" x="0" y="-18" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="700">Tokyo Station (50m圏)</text>
+                  </g>
+
+                  <!-- Drift line + Real Vehicle GPS Ghost Marker (shown when CarPlay GPS stalls in tunnel) -->
+                  <line id="map-gps-drift" x1="0" y1="0" x2="0" y2="0" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4" class="hidden" />
+                  <g id="map-vehicle-gps" transform="translate(140,290)" class="hidden">
+                    <circle cx="0" cy="0" r="14" fill="rgba(245,158,11,0.28)" stroke="#f59e0b" stroke-width="2.5" />
+                    <circle cx="0" cy="0" r="5" fill="#fbbf24" />
+                    <text x="0" y="30" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">実車両GPS</text>
+                  </g>
+
+                  <!-- Ego Vehicle Arrow Marker -->
+                  <g id="map-ego" transform="translate(140,290) rotate(90)">
+                    <circle cx="0" cy="0" r="19" fill="rgba(34,211,238,0.18)" />
+                    <polygon points="0,-16 12,12 0,6 -12,12" fill="#22d3ee" stroke="#ffffff" stroke-width="2" />
+                  </g>
+                </g>
+              </svg>
+
+              <!-- Floating Map Controls -->
+              <div class="map-fab-col">
+                <button class="btn small accent" data-action="map_zoom_in" title="ズームイン">＋</button>
+                <button class="btn small accent" data-action="map_zoom_out" title="ズームアウト">−</button>
+                <button class="btn small" data-action="map_recenter" title="中央復帰">◎</button>
+              </div>
+            </div>
+
+            <div class="map-toolbar">
+              <div class="btn-row" style="margin:0;">
+                <button class="btn accent" data-action="navi_step">▶ 1ステップ走行</button>
+                <button id="btn-auto-drive" class="btn">自動走行: OFF</button>
+                <button class="btn warn" data-action="navi_reroute">↻ 手動再探索</button>
+                <button class="btn" data-action="map_recenter">◎ 中央復帰</button>
+              </div>
+              <span class="map-hint" id="map-coords-hint">クリック: 目的地設定 / ドラッグ: パン</span>
+            </div>
+          </div>
+
+          <!-- Rear camera SVG canvas (shown when reverse or RearCamera screen) -->
+          <div id="camera-stage" class="camera-stage hidden">
+            <svg id="camera-svg" viewBox="0 0 1280 540" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#111927" />
+                  <stop offset="100%" stop-color="#1f2937" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="1280" height="540" fill="url(#roadGrad)" />
+              <line x1="640" y1="60" x2="640" y2="540" stroke="#334155" stroke-dasharray="10 10" stroke-width="3" />
+              <line x1="360" y1="470" x2="920" y2="470" stroke="#ef4444" stroke-width="5" opacity="0.85" />
+              <line x1="410" y1="360" x2="870" y2="360" stroke="#f59e0b" stroke-width="4" opacity="0.75" />
+              <path id="guide-left" d="M 380 540 Q 460 320 460 160" fill="none" stroke="#22d3ee" stroke-width="8" stroke-linecap="round" />
+              <path id="guide-right" d="M 900 540 Q 820 320 820 160" fill="none" stroke="#22d3ee" stroke-width="8" stroke-linecap="round" />
+              <circle id="guide-center-dot" cx="640" cy="160" r="10" fill="#38bdf8" />
+              <text id="camera-overlay-text" x="30" y="45" fill="#e2e8f0" font-size="28" font-family="monospace">REAR CAMERA</text>
+            </svg>
+            <div id="camera-status-overlay" class="camera-status hidden"></div>
+          </div>
+
+          <!-- Telemetry Grid -->
+          <div class="telemetry-grid">
+            <div class="tcard">
+              <div class="tcard-title">ナビ / GPS / キャッシュ</div>
+              <div id="t-navi" class="tcard-body">-</div>
+            </div>
+            <div class="tcard">
+              <div class="tcard-title">PhoneLink (CarPlay / AA)</div>
+              <div id="t-phonelink" class="tcard-body">-</div>
+            </div>
+            <div class="tcard">
+              <div class="tcard-title">USB メディア / BT A2DP</div>
+              <div id="t-media" class="tcard-body">-</div>
+            </div>
+            <div class="tcard">
+              <div class="tcard-title">OTA / ConfigStore / 電源</div>
+              <div id="t-ota" class="tcard-body">-</div>
+            </div>
+            <div class="tcard">
+              <div class="tcard-title">プロファイル / 音声認識</div>
+              <div id="t-profile" class="tcard-body">-</div>
+            </div>
+            <div class="tcard">
+              <div class="tcard-title">車両 CAN / カメラ</div>
+              <div id="t-vehicle" class="tcard-body">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: 25 Synthetic Ticket One-Click Scenarios -->
+    <section class="panel scenarios-panel">
+      <div class="panel-head">
+        <h2>合成25票 ワンクリック再現</h2>
+        <span class="hint">Baseline / Guarded 切替で比較可能</span>
+      </div>
+      <div id="scenario-list" class="scenario-list"></div>
+    </section>
+  </main>
+
+  <!-- Bottom: Real-time C++ Backend Event Log -->
+  <section class="panel logs-panel">
+    <div class="logs-head">
+      <h2>C++ バックエンド リアルタイムイベントログ (IVIHU01)</h2>
+      <div class="log-tools">
+        <select id="log-filter">
+          <option value="ALL">全コンポーネント</option>
+          <option value="AudioFocusManager">AudioFocusManager</option>
+          <option value="PhoneManager">PhoneManager</option>
+          <option value="BluetoothAudio">BluetoothAudio</option>
+          <option value="MediaPlayer">MediaPlayer</option>
+          <option value="NaviEngine">NaviEngine</option>
+          <option value="VoiceAgent">VoiceAgent</option>
+          <option value="HmiManager">HmiManager</option>
+          <option value="DisplayManager">DisplayManager</option>
+          <option value="CameraOverlay">CameraOverlay</option>
+          <option value="VehicleIf">VehicleIf</option>
+          <option value="PowerManager">PowerManager</option>
+          <option value="OtaManager">OtaManager</option>
+          <option value="ConfigStore">ConfigStore</option>
+          <option value="ProfileManager">ProfileManager</option>
+          <option value="PhoneLink">PhoneLink</option>
+        </select>
+        <span id="log-count" class="muted">0 entries</span>
+      </div>
+    </div>
+    <div id="log-console" class="log-console"></div>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>

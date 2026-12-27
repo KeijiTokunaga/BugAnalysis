@@ -2,6 +2,8 @@
 #include <iostream>
 #include <string>
 
+#include "http_server.hpp"
+#include "ivi_controller.hpp"
 #include "ivi_head_unit.hpp"
 
 namespace {
@@ -277,6 +279,157 @@ void testPhoneLink() {
           "phonelink baseline: black screen stuck on replug");
 }
 
+void testJsonAndControllerApi() {
+    // JSON helper tests
+    check(ivi::jsonEscape("a\"b\\c\nd") == "a\\\"b\\\\c\\nd", "jsonEscape escapes special chars");
+    check(ivi::jsonGetString("{\"action\":\"vol_up\",\"value\":12}", "action") == "vol_up",
+          "jsonGetString parses action");
+    check(ivi::jsonGetInt("{\"action\":\"steer_set\",\"value\":-120}", "value") == -120,
+          "jsonGetInt parses negative int");
+    check(ivi::jsonGetBool("{\"mode\":\"Baseline\",\"reset\":true}", "reset") == true,
+          "jsonGetBool parses true");
+
+    ivi::IviController ctrl(ivi::Mode::Guarded);
+    const std::string initState = ctrl.stateJson();
+    check(initState.find("\"mode\":\"Guarded\"") != std::string::npos,
+          "controller initial mode is Guarded");
+
+    bool ok = false;
+    std::string err;
+    const std::string baseState = ctrl.handleMode("{\"mode\":\"Baseline\",\"reset\":true}", ok, err);
+    check(ok && baseState.find("\"mode\":\"Baseline\"") != std::string::npos,
+          "handleMode switches to Baseline");
+
+    const std::string volState = ctrl.handleAction("{\"action\":\"vol_up\"}", ok, err);
+    check(ok && volState.find("\"volume\":11") != std::string::npos,
+          "Baseline vol_up decreases volume from 12 to 11");
+
+    const std::string steerState = ctrl.handleAction("{\"action\":\"steer_set\",\"value\":100}", ok, err);
+    check(ok && steerState.find("\"centerX\":440") != std::string::npos,
+          "Baseline steer_set +100 flips centerX to 440");
+
+    // Verify all 25 scenarios succeed in both Baseline and Guarded modes
+    for (const auto& modeName : {std::string("Baseline"), std::string("Guarded")}) {
+        ctrl.handleMode("{\"mode\":\"" + modeName + "\",\"reset\":true}", ok, err);
+        check(ok, "mode switch for 25 scenarios");
+        for (int i = 1; i <= 25; ++i) {
+            std::string id = (i < 10 ? "0" : "") + std::to_string(i);
+            std::string scJson = ctrl.handleScenario("{\"id\":\"" + id + "\"}", ok, err);
+            check(ok && scJson.find("\"activeScenario\":\"" + id + "\"") != std::string::npos,
+                  "scenario " + id + " succeeds in " + modeName);
+        }
+    }
+
+    // Invalid scenario / action returns error
+    ctrl.handleScenario("{\"id\":\"99\"}", ok, err);
+    check(!ok, "invalid scenario id rejected");
+    ctrl.handleAction("{\"action\":\"no_such_action\"}", ok, err);
+    check(!ok, "unknown action rejected");
+
+    // HTTP server routing tests (without sockets)
+    ivi::HttpServer srv(ctrl, "web");
+    auto resState = srv.route({"GET", "/api/state", ""});
+    check(resState.statusCode == 200 && resState.body.find("\"logs\":[") != std::string::npos,
+          "HTTP GET /api/state returns 200 JSON");
+    auto resBadMethod = srv.route({"POST", "/api/state", ""});
+    check(resBadMethod.statusCode == 405, "HTTP POST /api/state returns 405");
+    auto resMode = srv.route({"POST", "/api/mode", "{\"mode\":\"Baseline\",\"reset\":true}"});
+    check(resMode.statusCode == 200 && resMode.body.find("\"mode\":\"Baseline\"") != std::string::npos,
+          "HTTP POST /api/mode returns 200 Baseline");
+    auto resScen = srv.route({"POST", "/api/scenario", "{\"id\":\"20\"}"});
+    check(resScen.statusCode == 200 && resScen.body.find("\"lastBootState\":\"BootFailure\"") != std::string::npos,
+          "HTTP POST /api/scenario 20 reproduces BootFailure in Baseline");
+    auto resIndex = srv.route({"GET", "/", ""});
+    check(resIndex.statusCode == 200 && resIndex.contentType.find("text/html") != std::string::npos,
+          "HTTP GET / serves index.html");
+    auto resTraversal = srv.route({"GET", "/../Makefile", ""});
+    check(resTraversal.statusCode == 400, "HTTP static server blocks path traversal");
+}
+
+void testInteractiveMapApi() {
+    bool ok = false;
+    std::string err;
+
+    // Guarded: map fields, zoom/pan/recenter, set destination, tunnel GPS tracking, arrival 50m
+    ivi::IviController g(ivi::Mode::Guarded);
+    const std::string st = g.stateJson();
+    check(st.find("\"egoX\":140") != std::string::npos &&
+              st.find("\"vehicleGpsX\":140") != std::string::npos &&
+              st.find("\"routePoints\":[") != std::string::npos &&
+              st.find("\"tunnelZone\":{") != std::string::npos &&
+              st.find("\"congestionZone\":{") != std::string::npos,
+          "map state exposes coordinates, routePoints, tunnelZone, congestionZone");
+
+    g.handleAction("{\"action\":\"map_zoom_in\"}", ok, err);
+    check(ok && g.mapState().zoom > 1.1, "map_zoom_in increases zoom");
+    g.handleAction("{\"action\":\"map_zoom_out\"}", ok, err);
+    check(ok && g.mapState().zoom <= 1.05, "map_zoom_out restores zoom");
+    g.handleAction("{\"action\":\"map_pan\",\"dx\":60,\"dy\":-30,\"scrolling\":true}", ok, err);
+    check(ok && g.mapState().panX == 60 && g.mapState().panY == -30 && g.mapState().scrolling,
+          "map_pan updates panX/panY and scrolling");
+
+    // Guarded: clicking Settings while map scrolling stays responsive (40ms)
+    g.handleAction("{\"action\":\"screen_select\",\"screen\":\"Settings\"}", ok, err);
+    check(ok && g.headUnit().hmi().lastTouchLatencyMs() == 40 &&
+              g.headUnit().hmi().currentScreen() == ivi::ScreenId::Settings,
+          "guarded screen_select Settings while scrolling is responsive");
+
+    g.handleAction("{\"action\":\"screen_select\",\"screen\":\"Navi\"}", ok, err);
+    g.handleAction("{\"action\":\"map_recenter\"}", ok, err);
+    check(ok && g.mapState().panX == 0 && g.mapState().panY == 0 && !g.mapState().scrolling,
+          "map_recenter resets pan and scrolling");
+
+    // Step across the tunnel in Guarded mode: egoX tracks vehicleGpsX inside tunnel
+    bool sawTunnelTracked = false;
+    for (int i = 0; i < 16; ++i) {
+        g.handleAction("{\"action\":\"navi_step\"}", ok, err);
+        check(ok, "guarded navi_step succeeds");
+        if (g.headUnit().display().brightness() < 50 || g.mapState().vehicleGpsX >= 360) {
+            if (g.mapState().vehicleGpsX >= 340 && g.mapState().vehicleGpsX <= 560) {
+                check(g.mapState().egoX == g.mapState().vehicleGpsX && !g.mapState().gpsStalled,
+                      "guarded tunnel step keeps ego synced with vehicle GPS");
+                sawTunnelTracked = true;
+            }
+        }
+    }
+    check(sawTunnelTracked, "guarded navi_step traversed tunnel with vehicle GPS tracking");
+    check(g.mapState().distM <= g.mapState().arrivalRadiusM &&
+              g.headUnit().navi().arrivalEvents() >= 1,
+          "guarded navi_step reached 50m arrival zone");
+
+    // Custom destination & manual reroute
+    g.handleAction("{\"action\":\"map_set_destination\",\"x\":820,\"y\":160,\"name\":\"North Tower\"}", ok, err);
+    check(ok && g.mapState().destX == 820 && g.mapState().destY == 160 &&
+              g.headUnit().navi().destination() == "North Tower",
+          "map_set_destination updates destination and route");
+    g.handleAction("{\"action\":\"navi_reroute\"}", ok, err);
+    check(ok && g.mapState().rerouting, "navi_reroute recalculates bypass route");
+
+    // Baseline: tunnel stalls CarPlay egoX while vehicleGpsX advances, then jumps at exit
+    ivi::IviController b(ivi::Mode::Baseline);
+    bool sawStall = false;
+    bool sawExitJump = false;
+    for (int i = 0; i < 12; ++i) {
+        bool wasStalled = b.mapState().gpsStalled;
+        b.handleAction("{\"action\":\"navi_step\"}", ok, err);
+        check(ok, "baseline navi_step succeeds");
+        if (b.mapState().gpsStalled && b.mapState().vehicleGpsX > b.mapState().egoX) {
+            sawStall = true;
+        }
+        if (wasStalled && !b.mapState().gpsStalled &&
+            b.mapState().egoX == b.mapState().vehicleGpsX) {
+            sawExitJump = true;
+        }
+    }
+    check(sawStall && sawExitJump, "baseline tunnel step stalls ego then jumps on exit");
+
+    // Baseline: scrolling then screen_select Settings reproduces 5000ms touch freeze
+    b.handleAction("{\"action\":\"map_pan\",\"dx\":40,\"dy\":20,\"scrolling\":true}", ok, err);
+    b.handleAction("{\"action\":\"screen_select\",\"screen\":\"Settings\"}", ok, err);
+    check(ok && b.headUnit().hmi().lastTouchLatencyMs() == 5000,
+          "baseline screen_select Settings while scrolling reproduces 5000ms freeze");
+}
+
 }  // namespace
 
 int main() {
@@ -291,6 +444,8 @@ int main() {
     testOtaAndConfigStore();
     testProfileManager();
     testPhoneLink();
-    std::cout << "ivi_test: ALL " << gPassed << " assertions passed across 11 modules.\n";
+    testJsonAndControllerApi();
+    testInteractiveMapApi();
+    std::cout << "ivi_test: ALL " << gPassed << " assertions passed across 11 modules + HTTP/JSON/Map API.\n";
     return 0;
 }

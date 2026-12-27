@@ -1,6 +1,6 @@
-# 模擬 IVI システム (IVI-HU01 / C++17)
+# 模擬 IVI システム (IVI-HU01 / C++17 + Interactive Web UI)
 
-`synthetic/docs/`（`requirements.md`, `architecture.md`, `detailed-design.md`）および合成25票（`synthetic/issues/issue-01.md`〜`issue-25.md`）に沿った、C++17 標準ライブラリのみ（外部依存なし）の模擬 IVI システム実装です。
+`synthetic/docs/`（`requirements.md`, `architecture.md`, `detailed-design.md`）および合成25票（`synthetic/issues/issue-01.md`〜`issue-25.md`）に沿った、C++17 標準ライブラリのみ（外部依存なし）の模擬 IVI システム実装と、POSIX ソケット HTTP サーバによるインタラクティブ Web コクピット画面です。
 
 ## 対象モジュール（11モジュール）
 - `AudioFocusManager` (`audio_focus.*`): 電話・メディア・ナビ・音声認識・警告音の優先順位調停とフォーカス復帰
@@ -22,18 +22,47 @@
 ```sh
 cd ivi-system
 
-# ビルド（ivi_sim と ivi_test を生成）
+# 全バイナリ（ivi_sim, ivi_test, ivi_server）をビルド
 make
 
-# デモ実行（既定: Guarded モード）
+# CLI デモ実行（既定: Guarded / Baseline再現は make run-baseline）
 make run
-
-# デモ実行（Baseline v2.1.0 相当の再現モード）
 make run-baseline
 
-# C++ テスト実行（全11モジュール検証）
+# Web コクピットシミュレータ起動（既定 http://127.0.0.1:8080）
+make run-web
+# ポート指定する場合
+make run-web PORT=8090
+
+# C++ テスト実行（全11モジュール + JSON/HTTP API 検証）
 make test
 
 # ビルド成果物の削除
 make clean
 ```
+
+## Web HTTP API 一覧（`ivi_server`）
+
+静的ファイル配信（`ivi-system/web/` 配下の `index.html`, `style.css`, `app.js`）に加え、以下の JSON API を提供します。
+
+| メソッド・パス | 用途 | リクエスト例 |
+|---|---|---|
+| `GET /` | コクピット画面 (`web/index.html`) | - |
+| `GET /api/state` | 全11モジュールの状態・カメラガイド線・リアルタイムログ取得 | - |
+| `POST /api/mode` | `Baseline` / `Guarded` 切替およびリセット | `{"mode":"Baseline","reset":true}` |
+| `POST /api/action` | 個別操作・異常注入・地図操作（`screen_select`, `map_zoom_in/out`, `map_pan`, `map_recenter`, `map_set_destination`, `navi_step`, `navi_reroute`, 通話/音量/車速/0xFF/ギア/CAN途絶/舵角/トンネル/OTA/音声認識/USB/AA等） | `{"action":"map_set_destination","x":820,"y":180,"name":"駅"}` |
+| `POST /api/scenario` | 合成25票（`01`〜`25`）のワンクリック再現 | `{"id":"24"}` |
+
+## スクリーンショット
+
+### 対話型ナビ地図画面（Guarded）
+![対話型ナビ地図画面](docs/screenshots/ivi-navi-map.png)
+
+### トンネル内 CarPlay GPS 固着と実車両 GPS ズレ可視化（Baseline・票02）
+![トンネル内GPS固着可視化](docs/screenshots/ivi-navi-map-tunnel.png)
+
+### コクピット全体画面
+![コクピット全体画面](docs/screenshots/ivi-cockpit.png)
+
+### バックカメラ予測進路ガイド線表示（票24）
+![バックカメラガイド線表示](docs/screenshots/ivi-camera-24.png)

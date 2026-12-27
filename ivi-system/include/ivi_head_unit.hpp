@@ -28,9 +28,12 @@ public:
     PhoneManager& phone() { return phone_; }
     MediaPlayer& media() { return media_; }
     NaviEngine& navi() { return navi_; }
+    const NaviEngine& navi() const { return navi_; }
     VoiceRecognition& voice() { return voice_; }
     HmiManager& hmi() { return hmi_; }
+    const HmiManager& hmi() const { return hmi_; }
     DisplayManager& display() { return display_; }
+    const DisplayManager& display() const { return display_; }
     CameraOverlay& overlay() { return overlay_; }
     ConfigStore& config() { return config_; }
     OtaManager& ota() { return ota_; }

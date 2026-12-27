@@ -10,6 +10,7 @@ HmiManager::HmiManager(Mode mode, Logger& logger, GlobalStore& store)
 ScreenId HmiManager::fromName(const std::string& name) {
     if (name == "Navi") return ScreenId::Navi;
     if (name == "Media") return ScreenId::Media;
+    if (name == "Phone") return ScreenId::Phone;
     if (name == "Settings") return ScreenId::Settings;
     if (name == "PhoneLink") return ScreenId::PhoneLink;
     return ScreenId::Home;
@@ -23,6 +24,8 @@ std::string HmiManager::toString(ScreenId id) {
             return "Navi";
         case ScreenId::Media:
             return "Media";
+        case ScreenId::Phone:
+            return "Phone";
         case ScreenId::Settings:
             return "Settings";
         case ScreenId::PhoneIncoming:
