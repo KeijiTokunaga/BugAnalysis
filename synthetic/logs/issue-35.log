@@ -1,0 +1,3 @@
+2026-01-01T00:00:35.000 IVIHU01 INFO  issue=35 event=phenomenon_observed
+2026-01-01T00:00:35.100 IVIHU01 DEBUG ref="REQ-CONSENT-001 / CONSENT" detection="SWE.4 単体テスト" policy_rev=3 share=off
+2026-01-01T00:00:35.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

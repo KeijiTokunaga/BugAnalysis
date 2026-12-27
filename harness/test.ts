@@ -20,11 +20,13 @@ import {
   unknown,
 } from './analysis.ts'
 
-test('25票の入力制限と検出工程', () => {
-  for (let i = 1; i <= 25; i++) {
+test('40票の入力制限と検出工程', () => {
+  for (let i = 1; i <= 40; i++) {
     const id = String(i).padStart(2, '0'),
       e = evidence(id)
     validate(mock(e), e)
+    assert.equal(Object.values(e.lines).includes('## 追加資料（26〜40）'), i >= 26)
+    assert.ok(Object.keys(e.lines).every(k => !k.startsWith('evaluation/')))
     assert.equal(
       new Set(Object.keys(e.lines).map((k) => k.split(':')[0])).size,
       7,
@@ -35,7 +37,7 @@ test('25票の入力制限と検出工程', () => {
     )
     assert.equal(choices(3, e).length, Number(e.phase.at(-1)) - 4)
   }
-  for (const id of ['00', '26', '../01', '1', '01\n'])
+  for (const id of ['00', '41', '../01', '1', '01\n'])
     assert.throws(() => evidence(id))
 })
 test('模擬 SDK でツール拒否と利用量記録を確認', async (t) => {
@@ -280,7 +282,7 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
     assert.equal(rows('result').at(-1).measures, unknown)
   }
   const firstQuestions = new Set<string>()
-  for (let i = 2; i <= 25; i++) {
+  for (let i = 2; i <= 40; i++) {
     const id = String(i).padStart(2, '0')
     const before = rows('result').length
     const repeat = () => execFileSync(process.execPath,
@@ -319,6 +321,6 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
     assert.equal(repeat(), output)
     assert.equal(rows('result').length, before + 3)
   }
-  assert.equal(firstQuestions.size, 24)
+  assert.equal(firstQuestions.size, 39)
   db.close()
 })

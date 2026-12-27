@@ -1,0 +1,3 @@
+2026-01-01T00:00:32.000 IVIHU01 INFO  issue=32 event=phenomenon_observed
+2026-01-01T00:00:32.100 IVIHU01 DEBUG ref="REQ-DTC-001 / DTC" detection="SWE.4 単体テスト" sid=0x19 sub=02 count=0
+2026-01-01T00:00:32.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none

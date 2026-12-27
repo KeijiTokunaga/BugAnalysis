@@ -1,0 +1,3 @@
+2026-01-01T00:00:30.000 IVIHU01 INFO  issue=30 event=phenomenon_observed
+2026-01-01T00:00:30.100 IVIHU01 DEBUG ref="REQ-HEAT-001 / HEAT" detection="SWE.6 システムテスト" soc_c=93 fps=12 audio_xrun=3
+2026-01-01T00:00:30.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none
