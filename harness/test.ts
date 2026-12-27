@@ -9,6 +9,7 @@ import { CopilotClient, type CreateSessionOptions } from '@microsoft/copilot-sdk
 import { infer } from './copilot.ts'
 import {
   evidence,
+  generate,
   observation,
   audioAnswerContext,
   choices,
@@ -51,8 +52,9 @@ test('模擬 SDK でツール拒否と利用量記録を確認', async (t) => {
     overageAllowedWithExhaustedQuota: false,
     usageAllowedWithExhaustedQuota: false,
   }
+  const premium = { ...chat }
   t.mock.getter(client, 'rpc', () => ({
-    account: { getQuota: async () => ({ quotaSnapshots: { chat, premium_interactions: { ...chat } } }) },
+    account: { getQuota: async () => ({ quotaSnapshots: { chat, premium_interactions: premium } }) },
   }))
   const usage = { inputTokens: 12, outputTokens: 3 }
   let emit: (event: { data: typeof usage }) => void
@@ -91,6 +93,9 @@ test('模擬 SDK でツール拒否と利用量記録を確認', async (t) => {
   chat.overageAllowedWithExhaustedQuota = true
   await assert.rejects(check, /超過利用/)
   chat.overageAllowedWithExhaustedQuota = false
+  premium.remainingPercentage = 0
+  await assert.rejects(check, /超過利用/)
+  premium.remainingPercentage = 50
   chat.remainingPercentage = 0
   await assert.rejects(check, /超過利用/)
   assert.equal(records.length, 4)
@@ -99,7 +104,7 @@ test('模擬 SDK でツール拒否と利用量記録を確認', async (t) => {
 test('壊れたJSON・余計な分類・架空引用を拒否', () => {
   const e = evidence('01'),
     r = JSON.parse(mock(e))
-  assert.equal(result(e, r, ['未決定', '支持', choices(2,e)[0], '結合', '採用']).cause, unknown)
+  assert.equal(result(e, r, ['未決定', '支持', choices(2,e)[0], '結合', '採用'], ['未決定']).cause, unknown)
   assert.throws(() => validate('{', e))
   assert.throws(() => validate(JSON.stringify({ ...r, phase: 'SWE.1' }), e))
   for (const insufficient of [true, false])
@@ -222,9 +227,9 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
       [join(import.meta.dirname, 'cli.ts'), '01', ...args],
       { cwd, input: input.split('').join('\n') + '\n', encoding: 'utf8' },
     )
-  const first = run('1311121')
-  assert.equal(first, run('1311121'))
-  assert.equal(first, run('1311121'))
+  const first = run('13111211')
+  assert.equal(first, run('13111211'))
+  assert.equal(first, run('13111211'))
   const db = new DatabaseSync(join(cwd, 'ivi.sqlite'))
   const rows = (kind: string) =>
     db
@@ -238,17 +243,28 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
   assert.equal(final.injectionPhase, 'SWE.1')
   assert.equal(final.shouldDetectPhase, 'SWE.5')
   assert.equal(final.detectionPhase, 'SWE.6')
-  run('1?')
-  assert.match(run('311121', '--resume'), /2\. 決定経緯/)
+  run('1311121')
+  run('1', '--resume')
   assert.deepEqual(rows('result').at(-1), final)
-  run('1r1311121')
-  assert.equal(rows('objection').length, 1)
+  run('1311121')
+  assert.equal(rows('hold').at(-1).step, '本人承認')
+  run('0', '--resume')
+  assert.equal(rows('result').length, 4)
+  assert.equal(rows('approval').at(-1).approved, false)
+  run('rrr?')
+  assert.equal(rows('hold').at(-1).objections, 2)
+  assert.match(run('r?', '--resume'), /再調査は2回まで/)
+  run('1?')
+  assert.match(run('3111211', '--resume'), /2\. 決定経緯/)
+  assert.deepEqual(rows('result').at(-1), final)
+  run('1r13111211')
+  assert.equal(rows('objection').length, 3)
   assert.equal(rows('result').at(-1).cause, unknown)
   for (const answers of ['0311121', '1310121', '1311021', '1311421', '1301121', '1321121']) {
-    run(answers)
+    run(answers + '1')
     assert.equal(rows('result').at(-1).injectionPhase, unknown)
   }
-  run('1311110')
+  run('13111101')
   assert.equal(rows('result').at(-1).shouldDetectPhase, unknown)
   assert.equal(rows('result').at(-1).measures, unknown)
   for (const [input, expected] of [['1','停止'],['2','音量を下げる'],['3','両方そのまま'],['4','未決定'],['6別','その他 別']]) {
@@ -262,7 +278,7 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
   }
   run('5')
   assert.deepEqual(rows('hold').at(-1).info, [])
-  run('2111321','--resume')
+  run('21113211','--resume')
   assert.equal(rows('result').at(-1).injectionPhase,'SWE.3')
   const discussion = run('45')
   assert.match(discussion, /開発中に、通話中のナビ音声をどうするか話し合ったことはありますか？/)
@@ -273,7 +289,7 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
     ['1','洗い出し','一覧'], ['2','設計を始めた','議事録'],
     ['3','追跡漏れ','期限'], ['4','引き継ぐ','過去機種'], ['6別','その他 別','要件'],
   ]) {
-    run('4' + input + '11121')
+    run('4' + input + '111211')
     const change = rows('revision').at(-1)
     assert.ok(change.after.cause.body.includes(cause))
     assert.ok(change.after.prevent.body.includes(action))
@@ -287,7 +303,7 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
     const before = rows('result').length
     const repeat = () => execFileSync(process.execPath,
       [join(import.meta.dirname, 'cli.ts'), id],
-      { cwd, input: '1\n1\n1\n1\n0\n0\n', encoding: 'utf8' })
+      { cwd, input: '1\n1\n1\n1\n0\n0\n1\n', encoding: 'utf8' })
     const output = repeat()
     const e = evidence(id)
     const first = observation(e, [], '')
@@ -320,7 +336,58 @@ test('CLI 再現性・再調査・保留復帰・履歴', (t) => {
     assert.equal(repeat(), output)
     assert.equal(repeat(), output)
     assert.equal(rows('result').length, before + 3)
+    const approved = rows('result').at(-1)
+    assert.equal(approved.cause, unknown)
+    assert.equal(approved.injectionPhase, unknown)
+    assert.equal(approved.measures, unknown)
+    const approval = (input: string, ...args: string[]) => execFileSync(process.execPath,
+      [join(import.meta.dirname, 'cli.ts'), id, ...args], { cwd, input, encoding: 'utf8' })
+    approval('1\n1\n1\n1\n0\n0\n?\n')
+    assert.equal(rows('hold').at(-1).step, '本人承認')
+    assert.equal(rows('result').length, before + 3)
+    approval('1\n', '--resume')
+    assert.deepEqual(rows('result').at(-1), approved)
   }
   assert.equal(firstQuestions.size, 39)
   db.close()
+})
+
+test('形式NGと監査NGは再生成1回まで。通信失敗は再送しない', async () => {
+  const e = evidence('01')
+  const valid = mock(e)
+  const rejected: number[] = []
+  const run = (raw: string[], verdict: string[]) => generate(
+    async () => raw.shift()!, data => validate(data, e),
+    r => review(r, [], async () => verdict.shift()!),
+    n => rejected.push(n))
+  await run(['{', valid], ['OK'])
+  await run([valid, valid], ['NG', 'OK'])
+  await assert.rejects(run([valid, valid], ['NG', 'NG']))
+  assert.deepEqual(rejected, [1, 1, 1, 2])
+  let calls = 0
+  await assert.rejects(generate(async () => valid, raw => validate(raw, e),
+    async () => { calls++; throw Error('通信失敗') }, () => assert.fail()), /通信失敗/)
+  assert.equal(calls, 1)
+})
+
+test('引用種別、証言不足、追加試験行の工程を検証', () => {
+  const e = evidence('01')
+  const r = validate(mock(e), e)
+  for (const key of ['fact','cause','gap'] as const) {
+    const bad = structuredClone(r)
+    bad[key].refs = ['issues/issue-01.md:9']
+    assert.throws(() => validate(JSON.stringify(bad), e))
+  }
+  const a = [ '停止', ...[1,2,3,4].map(i => choices(i, e)[0]) ]
+  for (const trace of [unknown, '想定と異なる記録']) {
+    const info = ['停止', '承認済み要件', trace]
+    assert.equal(result(e, r, a, info).cause, unknown)
+    assert.throws(() => validate(JSON.stringify(r), e, [], info), /裏付け不足/)
+  }
+  const added = evidence('27')
+  const report = validate(mock(added), added)
+  report.gap = { body: '逆順応答なし', refs: ['docs/test-spec.md:23'], insufficient: false }
+  a[3] = '単体の条件不足'
+  assert.equal(result(added, report, a, []).shouldDetectPhase, unknown)
+  assert.equal(result({ ...added, phase: 'SWE.5' }, report, a, []).shouldDetectPhase, 'SWE.4')
 })

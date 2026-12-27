@@ -5,6 +5,8 @@ description: IVI不具合チケット1件の伴走分析を開始する
 
 次の不具合チケットを、ASPICE SWE.1〜SWE.6 の順序で伴走分析してください。
 
+合成票のみを扱い、旧分析欄、ログの旧分類、評価資料を除外する。証拠不足は未確定とし、本人承認を待つ。
+
 入力:
 - チケット: ${input:ticket:チケット本文またはIssue番号}
 - 参照資料: synthetic/docs/requirements.md, synthetic/docs/architecture.md, synthetic/docs/detailed-design.md, synthetic/docs/test-spec.md

@@ -57,7 +57,7 @@ export async function infer(
     const { quotaSnapshots } = await client.rpc.account.getQuota({})
     const chat = quotaSnapshots.chat
     if (!chat || !(chat.remainingPercentage > 0) ||
-        !quotaSnapshots.premium_interactions ||
+        !((quotaSnapshots.premium_interactions?.remainingPercentage ?? 0) > 0) ||
         Object.values(quotaSnapshots).some(q =>
           q?.overageAllowedWithExhaustedQuota !== false ||
           q.usageAllowedWithExhaustedQuota !== false))

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   evidence,
+  generate,
   observation,
   type Response,
   review,
@@ -33,7 +34,7 @@ if (
   extra.length ||
   (!live && flag !== undefined)
 )
-  throw Error('node cli.ts 01 [--resume | --copilot MODEL]')
+  throw Error('node cli.ts 01 [--resume] [--copilot MODEL]')
 const e = evidence(id ?? '')
 const db = new DatabaseSync(join(process.cwd(), 'ivi.sqlite'))
 db.exec(`CREATE TABLE IF NOT EXISTS events(
@@ -64,27 +65,42 @@ const held = previous ? JSON.parse(String(previous.data)) : null
 let info: string[] = held?.info ?? []
 const observations: Response[] = held?.observations ?? []
 if (id !== '01' && observations.length !== info.length) throw Error('観測履歴不一致')
-let disputed = held?.disputed ?? false
+let objections = held?.objections ?? 0
 async function send(message: string) {
   return (await import('./copilot.ts')).infer(message, model, d => save('usage', d))
 }
 async function investigate(dispute = '') {
-  save('request', { dispute, live, info, observations })
-  if (!live) save('usage', { attempt: 0, inputTokens: 0, outputTokens: 0 })
-  const raw = live
-    ? await send(prompt(e, dispute, observations))
-    : mock(e, disputed, info, observations)
-  if (live) save('candidate', { raw })
-  const report = validate(raw, e, observations)
-  if (live && observations.length) {
-    await review(report, observations, async message => {
-      const verdict = (await send(message)).trim()
-      save('review', { verdict, observations })
-      return verdict
+  try {
+    const report = await generate(async attempt => {
+      const message = prompt(e, dispute, observations) +
+        (attempt === 2 ? '\n前回は検証不合格。引用・形式と回答の整合を再点検して再生成。' : '')
+      save('request', { attempt, dispute, live, info, observations, message })
+      if (!live) {
+        save('usage', { attempt: 0, inputTokens: 0, outputTokens: 0 })
+        return mock(e, objections > 0, info, observations)
+      }
+      const raw = await send(message)
+      save('candidate', { attempt, raw })
+      return raw
+    }, raw => validate(raw, e, observations, info), async candidate => {
+      if (!live || !observations.length) return
+      await review(candidate, observations, async message => {
+        save('auditRequest', { message })
+        const verdict = (await send(message)).trim()
+        save('review', { verdict, observations })
+        return verdict
+      })
+    }, (attempt, reason) => {
+      save('rejected', { attempt, reason })
+      console.error(reason, attempt === 1 ? '再生成します' : '上限に達しました')
     })
+    save('report', report)
+    return report
+  } catch (error) {
+    const reason = error instanceof Error ? error.name : 'Error'
+    save('failed', { stage: '分析・監査', reason })
+    throw Error('分析・監査を停止。履歴と認証・利用枠を確認し、新規実行してください')
   }
-  save('report', report)
-  return report
 }
 console.log(
   '票',
@@ -92,11 +108,11 @@ console.log(
   '検出',
   e.phase,
   model,
-  live ? '追加回答・異議ごとに契約枠を使用' : '通信なし',
+  live ? '分析・監査に契約枠を使用。検証NG時は1回再生成' : '通信なし',
 )
 if (!previous) save('snapshot', e.lines)
 let report = held
-  ? validate(JSON.stringify(held.report), e, observations)
+  ? validate(JSON.stringify(held.report), e, observations, info)
   : await investigate()
 let answers: string[] = held?.answers ?? []
 const input = createInterface({ input: process.stdin })
@@ -140,32 +156,36 @@ const why = [
   '手元のログは現象と参照先だけで、実際にどの音が流れたか分かりません。',
 ]
 const reasons = ['観測できた範囲を区別します。','別の説明が成り立つか確認します。','最初に直すべき資料やコードを選びます。','実際の発見より早く見つけられる試験を選びます。','再発を防ぐ方法と見つける方法を確認します。']
-while (answers.length < steps.length) {
+while (true) {
   const i = answers.length,
+    approving = i === steps.length,
     collecting = i === 0,
     j = info.length,
     probe = collecting && !audio ? observation(e, info, report.cause.body) : undefined,
-    step = probe ? ['観測の確認','前後の処理'][j] : collecting ? ['開発時の想定','決定経緯','ログ調査'][j] : steps[i]
+    step = approving ? '本人承認' : probe ? ['観測の確認','前後の処理'][j] : collecting ? ['開発時の想定','決定経緯','ログ調査'][j] : steps[i]
   const discussion = audio && collecting && j === 1 && info[0] === '未決定'
-  const question = probe ? probe.question : discussion ? '開発中に、通話中のナビ音声をどうするか話し合ったことはありますか？'
+  const final = approving ? result(e, report, answers, info) : undefined
+  if (final) console.log('確認案', JSON.stringify(final, null, 2))
+  const question = approving ? '根拠と未確定項目を確認し、この内容で記録しますか？' : probe ? probe.question : discussion ? '開発中に、通話中のナビ音声をどうするか話し合ったことはありますか？'
     : collecting ? follow[j] : questions[i]
   console.log('\n' + (i + j + (i ? 0 : 1)) + '. ' + step + ' — ' + question)
-  console.log('理由', probe ? probe.reason : discussion
+  console.log('理由', approving ? '本人の承認後にのみ結果を保存します。' : probe ? probe.reason : discussion
     ? '要件にはナビの扱いが書かれていません。話題に出なかったのか、話した後に決まらなかったのかで、次に調べる記録が変わります。'
     : collecting ? why[j] : reasons[i])
   if (collecting) for (const k of probe?.refs ?? ['issues/issue-01.md:9','docs/requirements.md:4','docs/requirements.md:5','logs/issue-01.log:1','logs/issue-01.log:2'])
     console.log('  [' + k + ']', e.lines[k])
-  for (const key of probe && !j ? ['fact','cause'] as const : collecting && j ? fields[1] : fields[i]) {
+  for (const key of approving ? ['fact','cause','counter','gap','prevent','detect'] as const : probe && !j ? ['fact','cause'] as const : collecting && j ? fields[1] : fields[i]) {
     const claim = report[key]
     console.log(labels[key], claim.body)
     for (const k of claim.refs) console.log('  [' + k + ']', e.lines[k])
   }
-  const options = probe ? probe.options : discussion
+  const options = approving ? ['本人が承認'] : probe ? probe.options : discussion
     ? [...Object.keys(discussionOptions), '分からない（先輩保留）', 'その他（自由入力）']
     : collecting ? menus[j] : choices(i, e)
   console.log(
     ...options.map((s, n) => n + 1 + ' ' + s),
-    '0 証拠不足（未確定） / r 異議・再調査 / ? 分からない・先輩に保留',
+    approving ? '0 承認せず終了' : '0 証拠不足（未確定）',
+    '/ r 異議・再調査（残り' + (2 - objections) + '回） / ? 分からない・先輩に保留',
   )
   const line = await iter.next()
   let value = line.done ? '?' : line.value.trim()
@@ -181,7 +201,7 @@ while (answers.length < steps.length) {
     }
   }
   if (value === '?') {
-    save('hold', { step, question, answers, report: observations.length ? { ...report, observations } : report, info, observations, disputed })
+    save('hold', { step, question, answers, report: observations.length ? { ...report, observations } : report, info, observations, objections })
     console.log(
       '先輩に「' + step + '」を確認後 node cli.ts ' + id + ' --resume',
     )
@@ -189,11 +209,14 @@ while (answers.length < steps.length) {
   }
   if (!free && value === 'r') {
     if (!live && model !== 'mock-v1') {
-      console.log('通信なしで再開中。再調査は新規 --copilot で開始してください')
+      console.log('通信なしで再開中。? で保留し --resume --copilot', model, 'で再開してください')
       continue
     }
-    save('objection', { step, answers })
-    disputed = true
+    if (objections >= 2) {
+      console.log('再調査は2回までです。? で保留できます')
+      continue
+    }
+    save('objection', { step, answers, count: ++objections })
     if (!observations.length) info = []
     report = await investigate(
       step + 'への異議。別仮説を調査。前回 ' + JSON.stringify(report),
@@ -202,6 +225,14 @@ while (answers.length < steps.length) {
     continue
   }
   if (!free && (!/^[0-4]$/.test(value) || Number(value) > options.length)) continue
+  if (final) {
+    save('approval', { question, approved: value === '1' })
+    if (value === '1') {
+      save('result', final)
+      console.log('確認結果', JSON.stringify(final, null, 2))
+    } else console.log('未承認のため結果を保存せず終了')
+    break
+  }
   const answer = free ? 'その他 ' + value : value === '0' ? unknown : options[Number(value) - 1]
   if (collecting && !live && model !== 'mock-v1') {
     console.log('回答未保存。再分析には --resume --copilot', model, 'が必要です')
@@ -231,11 +262,6 @@ while (answers.length < steps.length) {
     continue
   }
   answers.push(answer)
-}
-if (answers.length === steps.length) {
-  const final = result(e, report, answers)
-  save('result', final)
-  console.log('確認結果', JSON.stringify(final, null, 2))
 }
 input.close()
 db.close()

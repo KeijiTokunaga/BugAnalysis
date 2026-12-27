@@ -1,5 +1,7 @@
 # 実装方針: Copilot入口 + ハーネス制御本番
 
+[現行CLI](../../harness/README.md)は独立したハーネス。模擬で40票を各3回実行し標準出力を比較する。SDK実推論の温度・重みの版は固定していない。以下は当初の構想であり、実装済みの機能は[構成図](architecture-diagram.md)を参照。
+
 ## 二段構え
 1. 入口 (GitHub Copilot)
    - `.github/muse-instructions.md` で共通ルール固定
