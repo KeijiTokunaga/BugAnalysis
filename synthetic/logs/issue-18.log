@@ -1,0 +1,3 @@
+2026-01-01T00:00:18.000 IVIHU01 INFO  issue=18 event=phenomenon_observed
+2026-01-01T00:00:18.100 IVIHU01 DEBUG ref="REQ-HMI-001 / HmiManager" detection="SWE.6 システムテスト"
+2026-01-01T00:00:18.200 IVIHU01 WARN  current_analysis="coding_mistake" countermeasure=none
