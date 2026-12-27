@@ -1,6 +1,6 @@
 # 模擬 IVI システム (IVI-HU01 / C++17 + Interactive Web UI)
 
-`synthetic/docs/`（`requirements.md`, `architecture.md`, `detailed-design.md`）および合成25票（`synthetic/issues/issue-01.md`〜`issue-25.md`）に沿った、C++17 標準ライブラリのみ（外部依存なし）の模擬 IVI システム実装と、POSIX ソケット HTTP サーバによるインタラクティブ Web コクピット画面です。
+`synthetic/docs/`（`requirements.md`, `architecture.md`, `detailed-design.md`）および合成40票のうち先頭25票（`synthetic/issues/issue-01.md`〜`issue-25.md`）に沿った、C++17 標準ライブラリのみ（外部依存なし）の模擬 IVI システム実装と、POSIX ソケット HTTP サーバによるインタラクティブ Web コクピット画面です。
 
 ## 対象モジュール（11モジュール）
 - `AudioFocusManager` (`audio_focus.*`): 電話・メディア・ナビ・音声認識・警告音の優先順位調停とフォーカス復帰

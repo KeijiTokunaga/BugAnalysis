@@ -1,13 +1,14 @@
-# 構成図
+# 伴走CLIの構成
 
 ```mermaid
-flowchart TD
-    A["1. 疑似データ層 synthetic/<br/>仮想IVI要件・設計・テスト・ログ・不具合15件<br/>正解は evaluation/ に分離"]
-    B["2. Copilot入口層 .github/<br/>共通ルール / 伴走エージェント定義 / 入力プロンプト<br/>イメージ共有と分類定義の検証"]
-    C["3. ハーネス制御層 pi-extension/<br/>質問フロー状態遷移・分類タクソノミー・パラメータ固定<br/>LLMは証拠提示と文章生成のみ"]
-    D["4. 評価層 synthetic/evaluation/<br/>分類一致率・繰り返し一致率<br/>変更時の回帰評価"]
-    A --> B --> C --> D
-    D -.->|改善| B
+flowchart LR
+    A["合成40票から1票と対応ログ、共通5資料"] --> B["harness/analysis.ts 行番号付与・旧分析除外"]
+    B --> C["harness/cli.ts 質問・再調査・本人承認"]
+    C -->|標準| M["模擬応答"]
+    C -->|明示指定| L["harness/copilot.ts 認証・利用枠確認・SDK送信"]
+    M & L --> V["形式・引用検証と条件付き監査"]
+    V --> C
+    C --> D["SQLite 履歴と承認済み結果"]
 ```
 
-処理の流れ: チケット入力 → 状況証拠検索 → 選択肢で確認 → 混入工程分類 → 弱点フェーズ可視化
+評価資料を読み込む経路はない。`.github/` の対話指示と `pi-extension/` の型・設定例は独立した試作。現行の[状態遷移](state-transition-diagram.md)と[検証方法](../../harness/README.md)を参照。
